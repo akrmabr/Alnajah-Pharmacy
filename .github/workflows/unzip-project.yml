@@ -1,4 +1,3 @@
-
 name: Extract Pharmacy Project
 
 on:
@@ -19,12 +18,10 @@ jobs:
     steps:
       - name: Get repository files
         uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Extract ZIP archive
         run: |
-          unzip -o Alnajah-Pharmacy-source.zip -d .
+          unzip -o Alnajah-Pharmacy-source.zip -d . -x ".github/workflows/deploy.yml"
 
       - name: Save extracted files
         run: |
