@@ -83,7 +83,7 @@ export async function recordPayment(userId: string, partyType: 'customer' | 'sup
   await assertUserArea(userId, 'payments');
   const pharmacyId = getPharmacyId();
   if (!partyId || !Number.isFinite(amount) || amount <= 0) throw new Error('بيانات الدفعة غير صالحة.');
-  await db.transaction('rw', db.payments, db.customers, db.suppliers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.payments, db.customers, db.suppliers, db.sales, db.audit_logs], async () => {
     const table = partyType === 'customer' ? db.customers : db.suppliers;
     const party = await table.get(partyId);
     if (!party || party.pharmacy_id !== pharmacyId) throw new Error('العميل أو المورد غير موجود في هذه الصيدلية.');
@@ -92,6 +92,23 @@ export async function recordPayment(userId: string, partyType: 'customer' | 'sup
     if (amount > balance) throw new Error('قيمة الدفعة أكبر من الرصيد المستحق. لا يمكن تسجيل فائض دون حساب دفعة مقدمة.');
     const timestamp = now();
     const payment = { id: uid('pay'), pharmacy_id: pharmacyId, created_at: timestamp, updated_at: timestamp, party_type: partyType, party_id: partyId, amount, date: localDate(new Date(timestamp)), method, notes };
+    if (partyType === 'customer') {
+      let unapplied = amount;
+      const invoices = (await db.sales.where('customer_id').equals(partyId).toArray())
+        .filter((sale) => sale.pharmacy_id === pharmacyId && sale.status === 'COMPLETED' && Number(sale.remaining || 0) > 0)
+        .sort((left, right) => left.created_at.localeCompare(right.created_at));
+      for (const invoice of invoices) {
+        if (unapplied <= 0.000001) break;
+        const applied = Math.min(unapplied, Number(invoice.remaining || 0));
+        await db.sales.update(invoice.id, {
+          paid: Number(invoice.paid || 0) + applied,
+          remaining: Math.max(0, Number(invoice.remaining || 0) - applied),
+          updated_at: timestamp,
+        });
+        unapplied -= applied;
+      }
+      if (unapplied > 0.000001) throw new Error('تعذر توزيع كامل الدفعة على الفواتير المستحقة؛ راجع كشف حساب العميل قبل تسجيلها.');
+    }
     await db.payments.add(payment);
     await table.update(partyId, { balance: balance - amount, updated_at: timestamp });
     await audit(userId, 'payment', 'payments', payment.id, payment);
