@@ -1,0 +1,38 @@
+
+name: Extract Pharmacy Project
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Alnajah-Pharmacy-source.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract ZIP archive
+        run: |
+          unzip -o Alnajah-Pharmacy-source.zip -d .
+
+      - name: Save extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract pharmacy project files"
+            git push
+          fi
+          
