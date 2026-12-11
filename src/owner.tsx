@@ -13,6 +13,7 @@ function Owner() {
   const [data, setData] = useState<any>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shownKey, setShownKey] = useState('');
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -64,8 +65,9 @@ function Owner() {
     setBusy(true);
     try {
       const result = await call('create_license', { pharmacy_name, owner_email, owner_name: pharmacy_name, license_type, days });
-      setMsg(`تم إصدار الترخيص. انسخ المفتاح واحفظه الآن:\n${result.license_key}`);
+      setShownKey(result.license_key);
       await load();
+      setMsg('تم إصدار الترخيص. انسخ المفتاح من المربع الظاهر أدناه واحفظه.');
     } catch (e: any) { setMsg(e.message); }
     finally { setBusy(false); }
   }
@@ -76,8 +78,9 @@ function Owner() {
     setBusy(true);
     try {
       const result = await call(operation, { license_id });
-      setMsg((operation === 'rotate_key' ? 'تم إنشاء مفتاح بديل للصيدلية: ' : 'مفتاح الترخيص للصيدلية: ') + pharmacy_name + '\\n\\n' + result.license_key + '\\n\\nانسخ المفتاح واحفظه في مكان آمن.');
+      setShownKey(result.license_key);
       await load();
+      setMsg((operation === 'rotate_key' ? 'تم إنشاء مفتاح بديل للصيدلية: ' : 'مفتاح الترخيص للصيدلية: ') + pharmacy_name + '. انسخه من المربع أدناه.');
     } catch (e: any) { setMsg(e.message); }
     finally { setBusy(false); }
   }
@@ -115,6 +118,12 @@ function Owner() {
       <button className="ghost" onClick={() => supabase.auth.signOut()}>تسجيل الخروج</button>
     </div>
     {msg && <pre className="card" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{msg}</pre>}
+    {shownKey && <section className="card" style={{border:'2px solid #16a34a',padding:16,margin:'16px 0'}}>
+      <h2>مفتاح الترخيص — احفظه الآن</h2>
+      <input readOnly value={shownKey} onFocus={e=>e.currentTarget.select()} style={{width:'100%',fontSize:18,fontWeight:700,direction:'ltr',textAlign:'center'}} />
+      <button onClick={async()=>{try{await navigator.clipboard.writeText(shownKey);setMsg('تم نسخ مفتاح الترخيص. احتفظ به في مكان آمن.');}catch{setMsg('حدد المفتاح داخل المربع ثم اختر نسخ من هاتفك.');}}}>نسخ المفتاح</button>
+      <button className="ghost" onClick={()=>setShownKey('')}>إخفاء المفتاح</button>
+    </section>}
     {data && <>
       <div className="grid cards">{Object.entries(data.stats || {}).map(([k,v]) => <div className="card stat" key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>
       <div className="card"><h3>التراخيص</h3><div style={{overflowX:'auto'}}><table><thead><tr><th>الصيدلية</th><th>البريد</th><th>النوع</th><th>الانتهاء</th><th>الحالة</th><th>الجهاز</th><th>مفتاح الترخيص</th></tr></thead><tbody>{data.licenses?.map((l:any)=><tr key={l.id}><td>{l.pharmacy_name}</td><td>{l.owner_email}</td><td>{l.license_type}</td><td>{l.expires_at || 'مدى الحياة'}</td><td>{l.status}</td><td>{l.device_id ? 'مرتبط' : 'غير مرتبط'}</td><td><button disabled={busy} onClick={() => manageKey('reveal_key', l.id, l.pharmacy_name)}>عرض / نسخ</button> <button className="ghost" disabled={busy} onClick={() => manageKey('rotate_key', l.id, l.pharmacy_name)}>إنشاء مفتاح بديل</button></td></tr>)}</tbody></table></div></div>
