@@ -21,3 +21,6 @@ export interface StockMovement extends BaseRow { product_id: string; batch_id: s
 export interface Settings extends BaseRow { pharmacy_name: string; currency: string; currency_symbol: string; invoice_footer?: string; default_paper?: string; tax_rate: number; offline_grace_days: number; session_timeout_minutes: number; logo?: string }
 export interface AuditLog extends BaseRow { timestamp: string; action: string; entity: string; entity_id?: string; user_id?: string; details?: any }
 export interface LicenseCache { license_key: string; device_id: string; license_type: 'ANNUAL' | 'LIFETIME' | string; expires_at: string | null; last_validation: string; last_seen?: string; grace_days: number; status: LicenseStatus; signature: string; pharmacy_name?: string; owner_name?: string; owner_email?: string; [key: string]: any }
+
+export interface Stocktake extends BaseRow { period_type: 'DAY' | 'MONTH' | 'YEAR'; period_value: string; status: 'DRAFT' | 'APPLIED'; applied_at?: string; user_id: string }
+export interface StocktakeItem extends BaseRow { stocktake_id: string; product_id: string; batch_id: string; system_quantity: number; counted_quantity: number | null; difference: number }
