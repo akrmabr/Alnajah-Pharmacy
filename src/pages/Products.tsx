@@ -6,7 +6,7 @@ import type { User } from '../types/models';
 import { money } from '../utils/ids';
 
 const labels: Record<string, string> = { arabic_name: 'اسم الدواء', english_name: 'الاسم الإنجليزي', generic_name: 'الاسم العلمي', barcode: 'الباركود', alternative_barcode: 'باركود بديل', sku: 'رمز الصنف', category: 'الفئة', manufacturer: 'الشركة المصنعة', purchase_price: 'سعر الشراء', selling_price: 'سعر البيع', reorder_level: 'حد إعادة الطلب', tax: 'الضريبة %' };
-const empty = { arabic_name: '', english_name: '', generic_name: '', barcode: '', alternative_barcode: '', sku: '', category: '', manufacturer: '', purchase_price: 0, selling_price: 0, reorder_level: 0, tax: 0, active: true };
+const empty = { arabic_name: '', english_name: '', generic_name: '', barcode: '', alternative_barcode: '', sku: '', category: '', manufacturer: '', purchase_price: '', selling_price: '', reorder_level: '', tax: '', active: true };
 
 export default function Products({ user }: { user: User }) {
   const rows = useLiveQuery(() => db.products.where('pharmacy_id').equals(user.pharmacy_id).toArray(), [user.pharmacy_id]) || [];
