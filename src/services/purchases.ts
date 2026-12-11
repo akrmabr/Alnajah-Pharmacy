@@ -31,7 +31,7 @@ export async function postPurchase(userId: string, supplierId: string | undefine
   }
 
   let purchase!: Purchase;
-  await db.transaction('rw', db.purchases, db.purchase_items, db.products, db.batches, db.stock_movements, db.suppliers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.purchases, db.purchase_items, db.products, db.batches, db.stock_movements, db.suppliers, db.audit_logs], async () => {
     const supplier = await db.suppliers.get(supplierId);
     if (!supplier || supplier.pharmacy_id !== pharmacyId) throw new Error('المورد غير موجود في هذه الصيدلية.');
     const products = await Promise.all(lines.map((line) => db.products.get(line.product_id)));
@@ -102,7 +102,7 @@ export async function cancelPurchase(userId: string, purchaseId: string, reason:
   await assertOwnerOrAdmin(userId);
   const pharmacyId = getPharmacyId();
   if (!reason.trim()) throw new Error('اكتب سبب إلغاء فاتورة الشراء.');
-  await db.transaction('rw', db.purchases, db.purchase_items, db.batches, db.stock_movements, db.suppliers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.purchases, db.purchase_items, db.batches, db.stock_movements, db.suppliers, db.audit_logs], async () => {
     const purchase = await db.purchases.get(purchaseId);
     if (!purchase || purchase.pharmacy_id !== pharmacyId || purchase.status !== 'POSTED') throw new Error('فاتورة الشراء غير قابلة للإلغاء');
     if (Number(purchase.paid || 0) > 0) throw new Error('لا يمكن إلغاء فاتورة تم دفع جزء منها قبل تسجيل عملية رد المبلغ المدفوع.');
