@@ -21,7 +21,7 @@ export async function completeSale(userId: string, lines: CartLine[], paid: numb
   const pharmacyId = getPharmacyId();
   const invoiceNo = `S-${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
   let sale!: Sale;
-  await db.transaction('rw', db.sales, db.sale_items, db.products, db.batches, db.stock_movements, db.customers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.sales, db.sale_items, db.products, db.batches, db.stock_movements, db.customers, db.audit_logs], async () => {
     const products = await Promise.all(lines.map((line) => db.products.get(line.product_id)));
     if (products.some((product) => !product || product.pharmacy_id !== pharmacyId || !product.active)) throw new Error('يوجد منتج غير متاح أو لا يتبع هذه الصيدلية.');
     let subtotal = 0;
@@ -83,7 +83,7 @@ export async function cancelSale(userId: string, saleId: string, reason: string)
   await assertOwnerOrAdmin(userId);
   const pharmacyId = getPharmacyId();
   if (!reason.trim()) throw new Error('اكتب سبب إلغاء الفاتورة.');
-  await db.transaction('rw', db.sales, db.sale_items, db.batches, db.stock_movements, db.customers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.sales, db.sale_items, db.batches, db.stock_movements, db.customers, db.audit_logs], async () => {
     const sale = await db.sales.get(saleId);
     if (!sale || sale.pharmacy_id !== pharmacyId || sale.status !== 'COMPLETED') throw new Error('الفاتورة غير قابلة للإلغاء');
     if (Number(sale.paid || 0) > 0) throw new Error('لا يمكن إلغاء فاتورة تم تحصيل مبلغ منها قبل تنفيذ إجراء رد نقدي موثق.');
