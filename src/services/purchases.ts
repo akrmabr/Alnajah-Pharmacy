@@ -107,7 +107,7 @@ export async function recordPayment(userId: string, partyType: 'customer' | 'sup
         });
         unapplied -= applied;
       }
-      if (unapplied > 0.000001) throw new Error('تعذر توزيع كامل الدفعة على الفواتير المستحقة؛ راجع كشف حساب العميل قبل تسجيلها.');
+      // Any unapplied remainder can belong to an opening balance; retain it in the customer ledger.
     }
     await db.payments.add(payment);
     await table.update(partyId, { balance: balance - amount, updated_at: timestamp });
