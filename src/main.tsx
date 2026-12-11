@@ -10,25 +10,22 @@ if (!rootElement) throw new Error('لم يتم العثور على عنصر تش
 const root = createRoot(rootElement);
 const basePath = new URL(import.meta.env.BASE_URL, window.location.href).pathname.replace(/\/+$/, '') || '/';
 
-root.render(<div className="center" role="status">جاري تشغيل النجاح لإدارة الصيدليات...</div>);
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => console.warn('Service worker registration skipped:', error));
-}
-
-// Never leave the user on a blank page if local database initialization is slow.
-const bootstrapTimeout = new Promise<never>((_, reject) =>
-  window.setTimeout(() => reject(new Error('تأخرت تهيئة قاعدة البيانات المحلية')), 10000),
+// Mount the application immediately. Database setup must never block the first screen.
+root.render(
+  <React.StrictMode>
+    <BrowserRouter basename={basePath}>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>,
 );
 
-Promise.race([ensureBootstrap(), bootstrapTimeout])
-  .catch((error) => console.error('Database bootstrap:', error))
-  .finally(() => {
-    root.render(
-      <React.StrictMode>
-        <BrowserRouter basename={basePath}>
-          <App />
-        </BrowserRouter>
-      </React.StrictMode>,
-    );
+// Initialize the local database in the background and report failures visibly in the console.
+ensureBootstrap().catch((error) => {
+  console.error('Database bootstrap failed:', error);
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => {
+    console.warn('Service worker registration skipped:', error);
   });
+}
