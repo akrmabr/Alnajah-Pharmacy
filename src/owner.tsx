@@ -70,6 +70,18 @@ function Owner() {
     finally { setBusy(false); }
   }
 
+
+  async function manageKey(operation: 'reveal_key' | 'rotate_key', license_id: string, pharmacy_name: string) {
+    if (operation === 'rotate_key' && !confirm('سيتم استبدال مفتاح هذا الترخيص، ولن يعمل المفتاح القديم. هل تريد المتابعة؟')) return;
+    setBusy(true);
+    try {
+      const result = await call(operation, { license_id });
+      setMsg((operation === 'rotate_key' ? 'تم إنشاء مفتاح بديل للصيدلية: ' : 'مفتاح الترخيص للصيدلية: ') + pharmacy_name + '\\n\\n' + result.license_key + '\\n\\nانسخ المفتاح واحفظه في مكان آمن.');
+      await load();
+    } catch (e: any) { setMsg(e.message); }
+    finally { setBusy(false); }
+  }
+
   async function operate(operation: string) {
     const license_key = prompt('أدخل مفتاح الترخيص')?.trim() || '';
     if (!license_key) return;
@@ -105,7 +117,7 @@ function Owner() {
     {msg && <pre className="card" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{msg}</pre>}
     {data && <>
       <div className="grid cards">{Object.entries(data.stats || {}).map(([k,v]) => <div className="card stat" key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>
-      <div className="card"><h3>التراخيص</h3><div style={{overflowX:'auto'}}><table><thead><tr><th>الصيدلية</th><th>البريد</th><th>النوع</th><th>الانتهاء</th><th>الحالة</th><th>الجهاز</th></tr></thead><tbody>{data.licenses?.map((l:any)=><tr key={l.id}><td>{l.pharmacy_name}</td><td>{l.owner_email}</td><td>{l.license_type}</td><td>{l.expires_at || 'مدى الحياة'}</td><td>{l.status}</td><td>{l.device_id ? 'مرتبط' : 'غير مرتبط'}</td></tr>)}</tbody></table></div></div>
+      <div className="card"><h3>التراخيص</h3><div style={{overflowX:'auto'}}><table><thead><tr><th>الصيدلية</th><th>البريد</th><th>النوع</th><th>الانتهاء</th><th>الحالة</th><th>الجهاز</th><th>مفتاح الترخيص</th></tr></thead><tbody>{data.licenses?.map((l:any)=><tr key={l.id}><td>{l.pharmacy_name}</td><td>{l.owner_email}</td><td>{l.license_type}</td><td>{l.expires_at || 'مدى الحياة'}</td><td>{l.status}</td><td>{l.device_id ? 'مرتبط' : 'غير مرتبط'}</td><td><button disabled={busy} onClick={() => manageKey('reveal_key', l.id, l.pharmacy_name)}>عرض / نسخ</button> <button className="ghost" disabled={busy} onClick={() => manageKey('rotate_key', l.id, l.pharmacy_name)}>إنشاء مفتاح بديل</button></td></tr>)}</tbody></table></div></div>
     </>}
   </main>;
 }
