@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { validateLicense } from '../services/license';
 
-const DEFAULT_LICENSE_SERVER = 'https://ntgybxhczmylqptbviri.supabase.co';
+const DEFAULT_LICENSE_SERVER = 'https://rzbpvlwpfkuxfshhpepv.supabase.co';
 
 export default function Activation({ onActivated, hasExistingUsers = false }: { onActivated: () => void; hasExistingUsers?: boolean }) {
   const [licenseKey, setLicenseKey] = useState('');
