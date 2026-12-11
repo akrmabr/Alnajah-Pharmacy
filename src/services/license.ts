@@ -3,6 +3,7 @@ import type { LicenseCache, LicenseStatus } from '../types/models';
 const KEY = 'alshifaa_license_cache';
 const DEVICE = 'alshifaa_device_fingerprint';
 const PRODUCT_CODE = 'ALSHIFAA_ERP';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_rmhLZWTTsyjGobIGLc2I1Q_FBNSqVMQ';
 
 export async function getDeviceId() {
   let id = localStorage.getItem(DEVICE) || '';
@@ -56,7 +57,7 @@ export async function validateLicense(endpoint: string, licenseKey: string) {
   try {
     response = await fetch(`${normalizedEndpoint}/functions/v1/license-check`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify({ license_key: normalizedKey, device_id: deviceId, product_code: PRODUCT_CODE }),
     });
   } catch { throw new Error('تعذر الاتصال بخادم التراخيص'); }
