@@ -9,7 +9,7 @@ export async function returnSale(userId: string, saleId: string, reason: string)
   await assertOwnerOrAdmin(userId);
   const pharmacyId = getPharmacyId();
   if (!reason.trim()) throw new Error('اكتب سبب المرتجع.');
-  await db.transaction('rw', db.sales, db.sale_items, db.batches, db.returns, db.stock_movements, db.customers, db.audit_logs, async () => {
+  await db.transaction('rw', [db.sales, db.sale_items, db.batches, db.returns, db.stock_movements, db.customers, db.audit_logs], async () => {
     const sale = await db.sales.get(saleId);
     if (!sale || sale.pharmacy_id !== pharmacyId || sale.status !== 'COMPLETED') throw new Error('الفاتورة غير قابلة للترجيع');
     if (Number(sale.paid || 0) > 0) throw new Error('لا يمكن تنفيذ مرتجع مالي لهذه الفاتورة؛ نظام رد المبالغ النقدية غير مكتمل حالياً.');
