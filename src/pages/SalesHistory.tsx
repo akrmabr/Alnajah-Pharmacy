@@ -1,32 +1,22 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
-import { db } from '../services/db';
-import { cancelSale } from '../services/sales';
-import { returnSale } from '../services/returns';
-import { printInvoice } from '../services/invoice';
-import type { User } from '../types/models';
-import { money } from '../utils/ids';
-import { can } from '../services/auth';
-
-export default function SalesHistory({ user }: { user: User }) {
-  const sales = useLiveQuery(() => db.sales.where('pharmacy_id').equals(user.pharmacy_id).toArray().then(rows=>rows.sort((a,b)=>b.created_at.localeCompare(a.created_at))), []) || [];
-  const customers = useLiveQuery(() => db.customers.where('pharmacy_id').equals(user.pharmacy_id).toArray(), []) || [];
-  const [message, setMessage] = useState('');
-  async function cancel(id: string) {
-    const reason = prompt('اكتب سبب إلغاء الفاتورة');
-    if (!reason) return;
-    try { await cancelSale(user.id, id, reason); setMessage('تم إلغاء الفاتورة وعكس أثرها على المخزون والحسابات.'); }
-    catch (e: any) { setMessage(e.message); }
-  }
-  async function returnInvoice(id: string) {
-    const reason = prompt('اكتب سبب ترجيع الفاتورة');
-    if (!reason) return;
-    try {
-      await returnSale(user.id, id, reason);
-      setMessage('تم ترجيع الفاتورة وإعادة الكميات للمخزون.');
-    } catch (e: any) {
-      setMessage(e.message);
-    }
-  }
-  return <section><h1>سجل المبيعات</h1>{message&&<div className="alert">{message}</div>}<div className="card"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>{sales.map(s=><tr key={s.id}><td>{s.invoice_no}</td><td>{new Date(s.created_at).toLocaleDateString('ar')}</td><td>{customers.find(c=>c.id===s.customer_id)?.name||'نقدي'}</td><td>{money(s.total)}</td><td>{money(s.paid)}</td><td>{money(s.remaining)}</td><td><span className={`status ${s.status==='COMPLETED'?'ok':'bad'}`}>{s.status==='COMPLETED'?'مكتملة':s.status==='CANCELLED'?'ملغاة':'مرتجعة'}</span></td><td><button onClick={()=>printInvoice(s.id,user.id)}>عرض/طباعة</button>{s.status==='COMPLETED'&&can(user.role,'administration')&&<><button className="danger" disabled={Number(s.paid||0)>0} title={Number(s.paid||0)>0?'رد المبلغ النقدي غير مدعوم بعد':''} onClick={()=>cancel(s.id)}>إلغاء</button><button className="danger" disabled={Number(s.paid||0)>0} title={Number(s.paid||0)>0?'رد المبلغ النقدي غير مدعوم بعد':''} onClick={()=>returnInvoice(s.id)}>مرتجع</button></>}</td></tr>)}</tbody></table>{!sales.length&&<p className="empty">لا توجد مبيعات بعد.</p>}</div></section>;
+import {useLiveQuery} from 'dexie-react-hooks';
+import {useMemo,useState} from 'react';
+import {db} from '../services/db';
+import {cancelSale} from '../services/sales';
+import {returnSale} from '../services/returns';
+import {printInvoice} from '../services/invoice';
+import type {User} from '../types/models';
+import {money} from '../utils/ids';
+import {can} from '../services/auth';
+export default function SalesHistory({user}:{user:User}){
+ const sales=useLiveQuery(()=>db.sales.where('pharmacy_id').equals(user.pharmacy_id).toArray().then(rows=>rows.sort((a,b)=>b.created_at.localeCompare(a.created_at))),[user.pharmacy_id])||[];
+ const customers=useLiveQuery(()=>db.customers.where('pharmacy_id').equals(user.pharmacy_id).toArray(),[user.pharmacy_id])||[];
+ const items=useLiveQuery(()=>db.sale_items.where('pharmacy_id').equals(user.pharmacy_id).toArray(),[user.pharmacy_id])||[];
+ const products=useLiveQuery(()=>db.products.where('pharmacy_id').equals(user.pharmacy_id).toArray(),[user.pharmacy_id])||[];
+ const [message,setMessage]=useState(''),[search,setSearch]=useState(''),[status,setStatus]=useState('ALL'),[expanded,setExpanded]=useState('');
+ const filtered=useMemo(()=>sales.filter(s=>{const customer=customers.find(c=>c.id===s.customer_id);const q=search.trim().toLowerCase();const matches=!q||[s.invoice_no,customer?.name,customer?.phone].some(v=>String(v||'').toLowerCase().includes(q));return matches&&(status==='ALL'||s.status===status)}),[sales,customers,search,status]);
+ async function cancel(id:string){const reason=prompt('اكتب سبب إلغاء الفاتورة');if(!reason)return;try{await cancelSale(user.id,id,reason);setMessage('تم إلغاء الفاتورة وعكس أثرها على المخزون والحسابات.')}catch(e:any){setMessage(e.message)}}
+ async function returnInvoice(id:string){const reason=prompt('اكتب سبب ترجيع الفاتورة');if(!reason)return;try{await returnSale(user.id,id,reason);setMessage('تم ترجيع الفاتورة وإعادة الكميات للمخزون.')}catch(e:any){setMessage(e.message)}}
+ return <section><h1>سجل المبيعات</h1>{message&&<div className="alert">{message}</div>}<div className="card"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث برقم الفاتورة أو اسم العميل أو رقم الهاتف"/><select value={status} onChange={e=>setStatus(e.target.value)}><option value="ALL">كل الحالات</option><option value="COMPLETED">مكتملة</option><option value="CANCELLED">ملغاة</option><option value="RETURNED">مرتجعة</option></select><p>عدد النتائج: {filtered.length}</p></div>
+ <div className="card"><table><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>{filtered.map(s=>{const customer=customers.find(c=>c.id===s.customer_id);const saleItems=items.filter(i=>i.sale_id===s.id);return <><tr key={s.id}><td>{s.invoice_no}</td><td>{new Date(s.created_at).toLocaleString('ar')}</td><td>{customer?.name||'نقدي'}</td><td>{money(s.total)}</td><td>{money(s.paid)}</td><td>{money(s.remaining)}</td><td><span className={'status '+(s.status==='COMPLETED'?'ok':'bad')}>{s.status==='COMPLETED'?'مكتملة':s.status==='CANCELLED'?'ملغاة':'مرتجعة'}</span></td><td><button onClick={()=>setExpanded(expanded===s.id?'':s.id)}>{expanded===s.id?'إخفاء':'التفاصيل'}</button><button onClick={()=>printInvoice(s.id,user.id)}>عرض/طباعة</button>{s.status==='COMPLETED'&&can(user.role,'administration')&&<><button className="danger" disabled={Number(s.paid||0)>0} title={Number(s.paid||0)>0?'لا يمكن الإلغاء بعد التحصيل دون رد نقدي موثق':''} onClick={()=>cancel(s.id)}>إلغاء</button><button className="danger" disabled={Number(s.paid||0)>0} title={Number(s.paid||0)>0?'لا يمكن الترجيع بعد التحصيل دون رد نقدي موثق':''} onClick={()=>returnInvoice(s.id)}>مرتجع</button></>}</td></tr>
+ {expanded===s.id&&<tr key={s.id+'-details'}><td colSpan={8}><b>تفاصيل الفاتورة</b><p>العميل: {customer?.name||'بيع نقدي'} {customer?.phone||''}</p><p>الإجمالي: {money(s.total)} | المدفوع: {money(s.paid)} | المتبقي: {money(s.remaining)} | طريقة الدفع: {s.payment_method==='Cash'?'نقدي':s.payment_method==='Credit'?(Number(s.paid)>0?'جزئي / آجل':'آجل'):s.payment_method}</p><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>الخصم</th><th>الإجمالي</th></tr></thead><tbody>{saleItems.map(i=><tr key={i.id}><td>{products.find(p=>p.id===i.product_id)?.arabic_name||'صنف غير معروف'}</td><td>{i.quantity}</td><td>{money(i.unit_price)}</td><td>{money(i.discount)}</td><td>{money(i.line_total)}</td></tr>)}</tbody></table></td></tr>}</>})}</tbody></table>{!filtered.length&&<p className="empty">لا توجد فواتير مطابقة للبحث.</p>}</div></section>;
 }
