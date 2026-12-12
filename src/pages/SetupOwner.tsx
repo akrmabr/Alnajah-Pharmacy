@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createInitialOwner, usersCount } from '../services/auth';
-import { getCachedLicense } from '../services/license';\nimport { cloudSignUp, bindCurrentDevice } from '../services/cloudAuth';
+import { getCachedLicense } from '../services/license';
+import { cloudSignUp, bindCurrentDevice } from '../services/cloudAuth';
 import type { User } from '../types/models';
 
 export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User) => void; onExisting: () => void }) {
@@ -27,7 +28,8 @@ export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User
     if (form.password.length < 12) return setMessage('كلمة المرور يجب ألا تقل عن 12 حرفاً.');
     if (form.password !== form.confirm) return setMessage('تأكيد كلمة المرور غير مطابق.');
     try {
-      await cloudSignUp(form.email.trim(),form.password,form.ownerName.trim());\n      await bindCurrentDevice(form.pharmacyName.trim(),form.ownerName.trim(),form.phone.trim());\n      const user = await createInitialOwner({
+      await cloudSignUp(form.email.trim(),form.password,form.ownerName.trim());
+      await bindCurrentDevice(form.pharmacyName.trim(),form.ownerName.trim(),form.phone.trim());\n      const user = await createInitialOwner({
         pharmacyName: form.pharmacyName.trim(),
         ownerName: form.ownerName.trim(),
         email: form.email.trim(),
