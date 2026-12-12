@@ -58,7 +58,7 @@ export async function validateLicense(endpoint: string, licenseKey: string) {
     response = await fetch(`${normalizedEndpoint}/functions/v1/license-check`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
-      body: JSON.stringify({ license_key: normalizedKey, device_id: deviceId, product_code: PRODUCT_CODE }),
+      body: JSON.stringify({ license_key: normalizedKey, device_id: deviceId, product_code: PRODUCT_CODE, device_name: navigator.userAgent.slice(0, 120), platform: navigator.platform || "web" }),
     });
   } catch { throw new Error('تعذر الاتصال بخادم التراخيص'); }
   let data: any;
