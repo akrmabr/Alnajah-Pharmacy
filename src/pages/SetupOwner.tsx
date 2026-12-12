@@ -41,8 +41,8 @@ export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User
     } catch (error: any) {
       const text = error?.message || 'تعذر إنشاء حساب المالك.';
       setMessage(text);
-      if (text.includes('مسبقاً')) {
-        setTimeout(onExisting, 700);
+      if (text.includes('مسبقاً') || text.includes('تحقق من بريدك الإلكتروني')) {
+        setTimeout(onExisting, 1200);
       }
     }
   }
