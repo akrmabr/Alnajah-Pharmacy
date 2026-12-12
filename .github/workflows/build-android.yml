@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [build/dual-android-apps-hybrid-sync]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
