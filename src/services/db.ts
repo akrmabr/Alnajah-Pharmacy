@@ -6,5 +6,5 @@ class AlshifaaDB extends Dexie{
 }
 export const db=new AlshifaaDB();
 export const PHARMACY_ID_KEY='alshifaa_pharmacy_id';
-export function getPharmacyId(){let id=localStorage.getItem(PHARMACY_ID_KEY); if(!id){id=crypto.randomUUID(); localStorage.setItem(PHARMACY_ID_KEY,id)} return id;}
+export function getPharmacyId(){let id=localStorage.getItem(PHARMACY_ID_KEY); if(!id){id=crypto.randomUUID(); localStorage.setItem(PHARMACY_ID_KEY,id)} return id;}\nexport function setPharmacyId(id:string){if(!id)throw new Error('معرّف الصيدلية غير صالح.');localStorage.setItem(PHARMACY_ID_KEY,id);return id;}
 export async function ensureBootstrap(){let pharmacy_id=getPharmacyId(); const existing=await db.settings.get('settings'); if(existing?.pharmacy_id){pharmacy_id=existing.pharmacy_id;localStorage.setItem(PHARMACY_ID_KEY,pharmacy_id);} else if(!existing){await db.settings.add({id:'settings',pharmacy_id,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),pharmacy_name:'اسم الصيدلية',currency:'SDG',currency_symbol:'ج.س',invoice_footer:'تم التشغيل بواسطة النجاح لإدارة الصيدليات — اتصال 0121164581 — واتساب 0969696787',default_paper:'80mm',tax_rate:0,offline_grace_days:7,session_timeout_minutes:30});} return pharmacy_id;}
