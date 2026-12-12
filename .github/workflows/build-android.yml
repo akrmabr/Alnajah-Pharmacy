@@ -42,10 +42,12 @@ jobs:
         run: npm install
       - name: Build web application
         run: npm run ${{ matrix.app.build }}
+      - name: Select app configuration
+        run: cp ${{ matrix.app.config }} capacitor.config.ts
       - name: Generate Android project
-        run: npx cap --config ${{ matrix.app.config }} add android
+        run: npx cap add android
       - name: Sync native project
-        run: npx cap --config ${{ matrix.app.config }} sync android
+        run: npx cap sync android
       - name: Build installable debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
