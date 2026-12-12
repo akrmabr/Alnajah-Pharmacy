@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createInitialOwner, usersCount } from '../services/auth';
 import { getCachedLicense } from '../services/license';
+import { cloudSignUp, bindCurrentDevice } from '../services/cloudAuth';
 import type { User } from '../types/models';
 
 export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User) => void; onExisting: () => void }) {
@@ -27,6 +28,8 @@ export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User
     if (form.password.length < 12) return setMessage('كلمة المرور يجب ألا تقل عن 12 حرفاً.');
     if (form.password !== form.confirm) return setMessage('تأكيد كلمة المرور غير مطابق.');
     try {
+      await cloudSignUp(form.email.trim(),form.password,form.ownerName.trim());
+      await bindCurrentDevice(form.pharmacyName.trim(),form.ownerName.trim(),form.phone.trim());
       const user = await createInitialOwner({
         pharmacyName: form.pharmacyName.trim(),
         ownerName: form.ownerName.trim(),
@@ -38,8 +41,8 @@ export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User
     } catch (error: any) {
       const text = error?.message || 'تعذر إنشاء حساب المالك.';
       setMessage(text);
-      if (text.includes('مسبقاً')) {
-        setTimeout(onExisting, 700);
+      if (text.includes('مسبقاً') || text.includes('تحقق من بريدك الإلكتروني')) {
+        setTimeout(onExisting, 1200);
       }
     }
   }
@@ -51,7 +54,7 @@ export default function SetupOwner({ onDone, onExisting }: { onDone: (user: User
       <form onSubmit={submit} className="onboarding-card owner-setup">
         <img src="brand-logo.png" alt="النجاح لإدارة الصيدليات" />
         <h1>إعداد حساب مالك الصيدلية</h1>
-        <p>بعد تفعيل الترخيص، أنشئ حساب المالك المحلي لإدارة بيانات الصيدلية على هذا الجهاز.</p>
+        <p>بعد تفعيل الترخيص، أنشئ حساب مالك سحابي يتيح الدخول من الأجهزة المصرح بها ومشاركة بيانات الصيدلية.</p>
         <input value={form.pharmacyName} onChange={(e) => set('pharmacyName', e.target.value)} placeholder="اسم الصيدلية" required />
         <input value={form.ownerName} onChange={(e) => set('ownerName', e.target.value)} placeholder="اسم المالك" required />
         <input value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="البريد الإلكتروني" type="email" required />

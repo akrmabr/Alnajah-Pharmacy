@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - build/dual-android-apps-hybrid-sync
+      - build/multi-device-license-foundation
     tags:
       - 'v*'
 
