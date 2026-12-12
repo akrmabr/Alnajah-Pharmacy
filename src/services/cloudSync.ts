@@ -1,8 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { db, getPharmacyId } from './db';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || 'https://rzbpvlwpfkuxfshhpepv.supabase.co';
+const SUPABASE_KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string) || 'sb_publishable_rmhLZWTTsyjGobIGLc2I1Q_FBNSqVMQ';
 const TABLES = ['products','batches','sales','sale_items','purchases','purchase_items','customers','suppliers','payments','expenses','returns','stock_movements','settings','audit_logs','stocktakes','stocktake_items'] as const;
 type SyncTable = typeof TABLES[number];
 
