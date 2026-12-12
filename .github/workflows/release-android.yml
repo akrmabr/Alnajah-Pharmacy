@@ -3,6 +3,8 @@ name: Build signed Alnajah release APKs
 on:
   workflow_dispatch:
   push:
+    branches:
+      - build/dual-android-apps-hybrid-sync
     tags:
       - 'v*'
 
