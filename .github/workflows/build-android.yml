@@ -43,9 +43,9 @@ jobs:
       - name: Build web application
         run: npm run ${{ matrix.app.build }}
       - name: Generate Android project
-        run: npx cap add android --config ${{ matrix.app.config }}
+        run: npx cap --config ${{ matrix.app.config }} add android
       - name: Sync native project
-        run: npx cap sync android --config ${{ matrix.app.config }}
+        run: npx cap --config ${{ matrix.app.config }} sync android
       - name: Build installable debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
