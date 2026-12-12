@@ -1,0 +1,110 @@
+name: Build signed Alnajah release APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/dual-android-apps-hybrid-sync
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release-apk:
+    name: Signed ${{ matrix.app.label }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - label: Pharmacy
+            config: capacitor.pharmacy.config.ts
+            build: build
+            artifact: alnajah-pharmacy-release
+          - label: Owner Control
+            config: capacitor.owner.config.ts
+            build: build:owner
+            artifact: alnajah-owner-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Validate signing secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ALPHA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ALPHA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ALPHA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "Missing ALPHA_KEYSTORE_BASE64" && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "Missing ALPHA_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing ALPHA_KEY_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing ALPHA_KEY_ALIAS" && exit 1)
+      - name: Install dependencies
+        run: npm install
+      - name: Build web application
+        run: npm run ${{ matrix.app.build }}
+      - name: Select Capacitor app
+        run: cp ${{ matrix.app.config }} capacitor.config.ts
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Configure permanent APK signing
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ALPHA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ALPHA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ALPHA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/alnajah-release.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          block = '''
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("alnajah-release.jks")
+                      storePassword System.getenv("STORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          '''
+          p.write_text(s + "\n" + block)
+          PY
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          STORE_PASSWORD: ${{ secrets.ALPHA_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ALPHA_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
+        run: chmod +x gradlew && ./gradlew assembleRelease
+      - name: Verify APK signature
+        run: |
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app.artifact }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90

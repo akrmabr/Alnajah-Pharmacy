@@ -1,0 +1,60 @@
+name: Build Alnajah Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/dual-android-apps-hybrid-sync]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build ${{ matrix.app.label }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - label: Pharmacy
+            config: capacitor.pharmacy.config.ts
+            build: build
+            artifact: alnajah-pharmacy-apk
+          - label: Owner Control
+            config: capacitor.owner.config.ts
+            build: build:owner
+            artifact: alnajah-owner-control-apk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies
+        run: npm install
+      - name: Build web application
+        run: npm run ${{ matrix.app.build }}
+      - name: Select app configuration
+        run: cp ${{ matrix.app.config }} capacitor.config.ts
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync native project
+        run: npx cap sync android
+      - name: Build installable debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app.artifact }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
